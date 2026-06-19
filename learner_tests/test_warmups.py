@@ -26,10 +26,44 @@ from queries.warmups import q1_list_recipes, q2_filter_by_cuisine, q3_subclass_t
 
 
 def test_q1_list_recipes_returns_all_five(driver):
-    """Replace this body with your own assertion(s)."""
-    pytest.fail("Not implemented — write your test here")
+    """Verify q1_list_recipes returns exactly 5 recipes with expected names."""
+    cypher = q1_list_recipes()
+    with driver.session() as session:
+        rows = [record["name"] for record in session.run(cypher)]
+    
+    # Verify exactly 5 recipes are returned
+    assert len(rows) == 5
+    
+    # Verify all expected recipe names are present
+    expected_names = {
+        "Margherita Pizza",
+        "Pesto Pasta",
+        "Mapo Tofu",
+        "Kung Pao Chicken",
+        "Ginger Scallion Noodles",
+    }
+    assert set(rows) == expected_names
 
 
 def test_q3_traversal_picks_up_subclasses(driver):
-    """Replace this body with your own assertion(s)."""
-    pytest.fail("Not implemented — write your test here")
+    """Verify q3_subclass_traversal includes both direct and subclass cuisines."""
+    # q2 (direct cuisine only) should return 2 Italian recipes
+    q2_cypher, q2_params = q2_filter_by_cuisine("Chinese")
+    with driver.session() as session:
+        q2_rows = [record["name"] for record in session.run(q2_cypher, q2_params)]
+    
+    # q3 (with subclass hierarchy) should return Chinese + Sichuan recipes (1 + 2 = 3)
+    q3_cypher, q3_params = q3_subclass_traversal("Chinese")
+    with driver.session() as session:
+        q3_rows = [record["name"] for record in session.run(q3_cypher, q3_params)]
+    
+    # q2 returns only direct Chinese recipes: Ginger Scallion Noodles
+    assert len(q2_rows) == 1
+    assert "Ginger Scallion Noodles" in q2_rows
+    
+    # q3 returns direct Chinese + Sichuan (which is subclass of Chinese)
+    # So: Ginger Scallion Noodles (Chinese) + Mapo Tofu (Sichuan) + Kung Pao Chicken (Sichuan) = 3
+    assert len(q3_rows) == 3
+    assert "Ginger Scallion Noodles" in q3_rows
+    assert "Mapo Tofu" in q3_rows
+    assert "Kung Pao Chicken" in q3_rows
